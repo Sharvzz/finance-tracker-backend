@@ -1,19 +1,24 @@
-const mysql = require('mysql2');
-require('dotenv').config();
+const mysql = require("mysql2");
+require("dotenv").config();
 
-const db = mysql.createConnection({
+// Use connection pool (better for production)
+const pool = mysql.createPool({
   host: process.env.DB_HOST,
   user: process.env.DB_USER,
-  password: process.env.DB_PASS,
-  database: process.env.DB_NAME
+  password: process.env.DB_PASS, // make sure you use DB_PASS in Render too
+  database: process.env.DB_NAME,
+  waitForConnections: true,
+  connectionLimit: 10,
+  queueLimit: 0,
 });
 
-db.connect((err) => {
+pool.getConnection((err, connection) => {
   if (err) {
-    console.error("❌ MySQL connection failed: ", err);
+    console.error("❌ MySQL connection failed:", err.message);
   } else {
     console.log("✅ Connected to MySQL");
+    connection.release();
   }
 });
 
-module.exports = db;
+module.exports = pool.promise();
